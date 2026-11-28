@@ -9,7 +9,6 @@
  */
 
 var WebSocketClient = window.WebSocketClient
-var pingTimeoutMs = 4000;
 var colorStyle = null;
 var isDaytime = false;
 var daytimeCalcAt = null;
@@ -18,7 +17,7 @@ var schemaEditActive = false;
 var onSmalDevice = false;
 var isActive = null;
 var socket = null;
-var lastPingAt = 0;
+var lastSystemAction = null;
 var config = {};
 var commands = {};
 var daemonState = {};
@@ -189,17 +188,6 @@ function updateSocketState()
 {
    if (!$('#socketState').length)
       return ;
-
-   // VDR did not support ping
-
-   if (currentPage != "vdr") {
-      let now = new Date().getTime();
-      if (lastPingAt + pingTimeoutMs <= now) {
-         console.log("Warning: Reconnecting web socket due to timeout, last keep alive was ", now - lastPingAt, "ms ago");
-         socket.reopen();
-         lastPingAt = new Date().getTime();
-      }
-   }
 
    let circle = 'yellowCircle';
 
@@ -435,8 +423,6 @@ function dispatchMessage(message)
    // if (event != "chartdata" && event != "ping")
    //    console.log("got event: " + event);
 
-   lastPingAt = new Date().getTime();
-
    if (event == "result") {
       hideProgressDialog();
       showInfoDialog(jMessage.object);
@@ -523,7 +509,6 @@ function dispatchMessage(message)
       hideProgressDialog();
    }
    else if (event == "wifis") {
-      pingTimeoutMs = 4000;
       wifis = jMessage.object;
       showWifiList();
       hideProgressDialog();
@@ -842,10 +827,13 @@ function mainMenuSel(what, action = null)
       return;
    }
    else if (currentPage == "system") {
-      event = "system";
-      showProgressDialog();
-      if (action == "wifis")
-         pingTimeoutMs = 20000;
+      if (action == null)
+         action = lastSystemAction;
+      if (action == "database" || action == "wifis" || action == "system-services") {
+         lastSystemAction = action;
+         event = "system";
+         showProgressDialog();
+      }
    }
    else if (currentPage == "list")
       initList();
@@ -1118,7 +1106,6 @@ function wifiAction(id)
    let active = wifis.reachable[i].active == 'yes';
 
    function doWifiAction(password = '') {
-      pingTimeoutMs = 30000;
       showProgressDialog();
       console.log('wifiAction', wifis.reachable[i].network, wifis.reachable[i].active);
       socket.send({ "event": "system", "object":
