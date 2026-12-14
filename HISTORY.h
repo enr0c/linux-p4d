@@ -17,6 +17,9 @@
 /*
  * ------------------------------------
 
+Unreleased changes:
+ - performance: Avoid N+1 database lookups during login serialization by preloading configuration and group rows.
+
 2026-10-23:  version 0.11.10
  - bugfix:  Fixed further build errors on 32-bit platforms with 64-bit time_t (e.g. Debian Trixie armhf)
  - bugfix:  Fixed wrong printf formats for time_t values (e.g. wrong timestamp in aggregate statements on 32-bit)

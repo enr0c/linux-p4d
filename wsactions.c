@@ -2116,16 +2116,20 @@ int Daemon::performImageConfig(json_t* obj, long client)
 
 int Daemon::config2Json(json_t* obj)
 {
+   // Load config rows once; querying separately for each setting caused an N+1 lookup.
+   std::map<std::string, std::string> configValues;
+   for (int f = selectAllConfig->find(); f; f = selectAllConfig->fetch())
+   {
+      if (tableConfig->hasValue("OWNER", myName()))
+         configValues[tableConfig->getStrValue("NAME")] = tableConfig->getStrValue("VALUE");
+   }
+   selectAllConfig->freeResult();
+
    for (const auto& it : *getConfiguration())
    {
-      tableConfig->clear();
-      tableConfig->setValue("OWNER", myName());
-      tableConfig->setValue("NAME", it.name.c_str());
-
-      if (tableConfig->find())
-         json_object_set_new(obj, tableConfig->getStrValue("NAME"), json_string(tableConfig->getStrValue("VALUE")));
-
-      tableConfig->reset();
+      const auto value = configValues.find(it.name);
+      if (value != configValues.end())
+         json_object_set_new(obj, it.name.c_str(), json_string(value->second.c_str()));
    }
 
    return done;
@@ -2355,6 +2359,15 @@ int Daemon::valueTypes2Json(json_t* obj)
 
 int Daemon::valueFacts2Json(json_t* obj, bool filterActive)
 {
+   // Preload groups once instead of looking up each value fact's group separately.
+   std::map<int,std::string> groupNames;
+   tableGroups->clear();
+
+   for (int f = selectAllGroups->find(); f; f = selectAllGroups->fetch())
+      groupNames[tableGroups->getIntValue("ID")] = tableGroups->getStrValue("NAME");
+
+   selectAllGroups->freeResult();
+
    tableValueFacts->clear();
 
    for (int f = selectAllValueFacts->find(); f; f = selectAllValueFacts->fetch())
@@ -2428,16 +2441,13 @@ int Daemon::valueFacts2Json(json_t* obj, bool filterActive)
 
       json_object_set_new(oData, "widget", jDefaults);
 
-      tableGroups->clear();
-      tableGroups->setValue("ID", tableValueFacts->getIntValue("GROUPID"));
-
-      if (tableGroups->find())
+      int groupId = tableValueFacts->getIntValue("GROUPID");
+      auto group = groupNames.find(groupId);
+      if (group != groupNames.end())
       {
-         json_object_set_new(oData, "groupid", json_integer(tableGroups->getIntValue("ID")));
-         json_object_set_new(oData, "group", json_string(tableGroups->getStrValue("NAME")));
+         json_object_set_new(oData, "groupid", json_integer(group->first));
+         json_object_set_new(oData, "group", json_string(group->second.c_str()));
       }
-
-      tableGroups->reset();
    }
 
    selectAllValueFacts->freeResult();
