@@ -30,7 +30,7 @@ elif ping -q -c 1 -W 1 8.8.8.8 >/dev/null; then
    cd "${GIT_ROOT}"
    export HOME="/root"
    LOCAL=`git rev-parse HEAD`
-   REMOTE=`git ls-remote origin -h refs/heads/master`
+   REMOTE=`git ls-remote origin -h refs/heads/main`
    REMOTE=`echo $REMOTE | sed s/" .*"/""/`
 
    if [[ "${LOCAL}" != "${REMOTE}" ]]; then
