@@ -5,8 +5,8 @@
  *
  */
 
-#define _VERSION     "0.11.10"
-#define VERSION_DATE "23.10.2026"
+#define _VERSION     "0.11.11"
+#define VERSION_DATE "14.12.2026"
 
 #ifdef GIT_REV
 #  define VERSION _VERSION "-GIT" GIT_REV
@@ -17,7 +17,7 @@
 /*
  * ------------------------------------
 
-Unreleased changes:
+2026-12-14:  version 0.11.11
  - performance: Avoid N+1 database lookups during login serialization by preloading configuration and group rows.
 
 2026-10-23:  version 0.11.10
